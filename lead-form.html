@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lead Capture Demo</title>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .card {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 22px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 20px 40px rgba(0,0,0,.35);
+    }
+
+    h2 { margin: 0 0 6px; }
+    p  { margin: 0 0 16px; color: #94a3b8; font-size: 14px; }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: #020617;
+      color: #e5e7eb;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    textarea { min-height: 110px; resize: vertical; }
+
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #6366f1, #22d3ee);
+      color: #020617;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .status { margin-top: 12px; font-size: 14px; font-weight: 700; }
+    .ok { color: #22c55e; }
+    .err { color: #ef4444; }
+
+    .note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h2>Quick Question?</h2>
+    <p>Leave your details and we’ll get back to you fast.</p>
+
+    <form id="leadForm">
+      <label for="name">Name</label>
+      <input id="name" required />
+
+      <label for="contact">Email or Phone</label>
+      <input id="contact" required placeholder="name@email.com or +90..." />
+
+      <label for="message">What do you need?</label>
+      <textarea id="message" required placeholder="Tell us briefly what you need..."></textarea>
+
+      <button type="submit">Send</button>
+      <div id="status" class="status"></div>
+    </form>
+
+    <div class="note">
+      Demo: Data is sent to Make and qualified leads notify the manager on Telegram.
+    </div>
+  </div>
+
+  <script>
+    // ✅ Your Make webhook URL (already set)
+    const MAKE_WEBHOOK_URL = "https://hook.us2.make.com/ajohycaknjo95an55foi13agjojw9dje";
+
+    function setStatus(type, text) {
+      const el = document.getElementById("status");
+      el.className = "status " + type;
+      el.textContent = text;
+    }
+
+    document.getElementById("leadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const contact = document.getElementById("contact").value.trim();
+      const message = document.getElementById("message").value.trim();
+
+      if (message.length < 15) {
+        setStatus("err", "Please add a bit more detail (at least 15 characters).");
+        return;
+      }
+
+      const payload = {
+        source: "website",
+        name,
+        contact,
+        message,
+        page_url: window.location.href,
+        referrer: document.referrer || ""
+      };
+
+      try {
+        const res = await fetch(MAKE_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error("Request failed: " + res.status);
+
+        setStatus("ok", "✅ Sent successfully. We’ll contact you shortly.");
+        e.target.reset();
+      } catch (err) {
+        console.error(err);
+        setStatus("err", "❌ Error sending your request. Please try again.");
+      }
+    });
+  </script>
+</body>
+</html>
